@@ -3,7 +3,12 @@
 const nextConfig = {
   env: {
     API: process.env.API,
-    DEFAULT_MONTHS: process.env.DEFAULT_MONTHS
+    DEFAULT_MONTHS: process.env.DEFAULT_MONTHS,
+    SITE_URL: process.env.SITE_URL,
+  },
+  async rewrites() {
+    // Sitemap dinámico generado con los autos del API
+    return [{ source: '/sitemap.xml', destination: '/api/sitemap.xml' }];
   },
   images: {
     remotePatterns: [

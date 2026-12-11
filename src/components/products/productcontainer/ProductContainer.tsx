@@ -12,17 +12,19 @@ import { SeoMeta, SimilarCars } from "@/components";
 import { carType } from "@/types/typing";
 import SummaryHighlights from "../summaryhighlights/SummaryHighlights";
 import ImageCarrousel from "../../carrousel/ImageCarousel";
+import { productPath } from "@/services/products";
+import {
+  breadcrumbJsonLd,
+  productShareDescription,
+  productShareTitle,
+  shareImageUrl,
+  vehicleJsonLd,
+} from "@/common/seo";
 
 const ProductContainer = ({ product }: { product: carType }) => {
   const { name, year, description, images, mileage, extra, price, highlights } =
     product;
-  const {
-    title,
-    description: metaDescription,
-    keywords,
-    subject,
-    productSchema,
-  } = product.seoDetails;
+  const { title, keywords, subject } = product.seoDetails;
 
   const [currentIndex, setCurrentIndex] = useState(0);
 
@@ -40,10 +42,34 @@ const ProductContainer = ({ product }: { product: carType }) => {
     <>
       <SeoMeta
         title={title}
-        description={metaDescription}
+        description={`${productShareTitle(product)}. ${product.description}`}
         keywords={keywords}
         subject={subject}
-        productSchema={productSchema}
+        path={productPath(product)}
+        type="product"
+        shareTitle={productShareTitle(product)}
+        shareDescription={productShareDescription(product)}
+        image={
+          images.length > 0
+            ? { url: shareImageUrl(images[0]), alt: `${name} ${year} en venta` }
+            : undefined
+        }
+        price={price}
+        availability={
+          product.status === "sold"
+            ? "oos"
+            : product.status === "reserved"
+            ? "pending"
+            : "instock"
+        }
+        jsonLd={[
+          vehicleJsonLd(product),
+          breadcrumbJsonLd([
+            { name: "Inicio", path: "/" },
+            { name: "Tienda", path: "/tienda" },
+            { name: `${name} ${year}`, path: productPath(product) },
+          ]),
+        ]}
       />
       <div className={styles.container}>
         <div className={styles.car}>

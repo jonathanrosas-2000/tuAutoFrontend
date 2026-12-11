@@ -19,6 +19,44 @@ Allow: /
 User-agent: YandexBot
 Allow: /
 
+# Bots de vista previa al compartir enlaces (WhatsApp, Facebook, Instagram,
+# X/Twitter, LinkedIn, Telegram, Slack, Discord, Pinterest, iMessage)
+User-agent: facebookexternalhit
+Allow: /
+
+User-agent: Facebot
+Allow: /
+
+User-agent: meta-externalagent
+Allow: /
+
+User-agent: WhatsApp
+Allow: /
+
+User-agent: Twitterbot
+Allow: /
+
+User-agent: LinkedInBot
+Allow: /
+
+User-agent: TelegramBot
+Allow: /
+
+User-agent: Slackbot-LinkExpanding
+Allow: /
+
+User-agent: Discordbot
+Allow: /
+
+User-agent: Pinterestbot
+Allow: /
+
+User-agent: Applebot
+Allow: /
+
+User-agent: Googlebot-Image
+Allow: /
+
 # Bloqueo específico para bots de IA y web scrapers
 User-agent: OpenAI
 Disallow: /

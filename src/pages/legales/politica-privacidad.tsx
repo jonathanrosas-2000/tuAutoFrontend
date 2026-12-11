@@ -1,10 +1,15 @@
 import PrincipalLayout from '@/layout/PrincipalLayout';
+import { SeoMeta } from "@/components";
 import React from 'react'
 
 function PrivacyPolitic() {
 
     return (
         <PrincipalLayout>
+            <SeoMeta
+                title="Política de privacidad"
+                description="Conoce cómo TuAutoSeminuevo.com recopila, usa y protege tus datos personales."
+            />
             <section className="politica-privacidad">
                 <h1>Política de Privacidad</h1>
                 <p><strong>Última actualización:</strong> Julio 2025</p>

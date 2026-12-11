@@ -93,6 +93,14 @@ export const mapApiProduct = (p: ApiProduct, slug?: string): carType => {
   const product: carType = {
     id: p._id,
     slug: slug ?? baseSlug(p),
+    status: p.status === "inactive" ? undefined : p.status,
+    model,
+    location: p.location,
+    engine: p.motor,
+    fuelType: fuel,
+    driveType: p.traction,
+    createdAt: p.createdAt,
+    updatedAt: p.updatedAt,
     name: fullName,
     brand,
     year: p.year,
@@ -117,13 +125,16 @@ export const mapApiProduct = (p: ApiProduct, slug?: string): carType => {
       transmission,
     },
     seoDetails: {
-      title: `${fullName} ${p.year}${color ? ` ${color}` : ""} en venta`,
-      description: p.description.slice(0, 160),
+      title: `${fullName} ${p.year} seminuevo en venta`,
+      description: p.description,
       keywords: [
         `${fullName} ${p.year}`,
         `${fullName} seminuevo`,
+        `${brand} ${model} usado`,
         `${brand} en venta`,
+        `${brand} seminuevo CDMX`,
         "Auto seminuevo",
+        "Auto a crédito",
       ],
       subject: `Venta de ${fullName} ${p.year}`,
       productSchema: {

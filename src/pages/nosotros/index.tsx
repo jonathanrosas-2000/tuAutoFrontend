@@ -7,10 +7,19 @@ import PrincipalLayout from "@/layout/PrincipalLayout"
 
 //compontents
 import Image from 'next/image';
+import { SeoMeta } from "@/components";
 
 const Nosotros = () => {
   return (
     <PrincipalLayout>
+        <SeoMeta
+          title="Nosotros: compra segura de autos seminuevos"
+          description="Conoce a TuAutoSeminuevo.com: autos seminuevos revisados en CDMX, financiamiento con enganche desde 20% y la libertad de traer a tu mecánico antes de comprar."
+          keywords={["autos seminuevos CDMX", "agencia de autos seminuevos", "compra segura de autos"]}
+          subject="Quiénes somos"
+          shareTitle="Conoce TuAutoSeminuevo.com 🚗"
+          shareDescription="Autos seminuevos revisados, financiamiento a tu medida y total transparencia. ¡Conoce cómo trabajamos!"
+        />
         <div className={styles.container}>
             <div>
                 <h2 className={styles.us}>Nostros</h2>

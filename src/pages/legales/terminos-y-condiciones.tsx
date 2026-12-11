@@ -1,11 +1,16 @@
 import React from 'react'
 import Link from 'next/link';
 import PrincipalLayout from '@/layout/PrincipalLayout';
+import { SeoMeta } from "@/components";
 
 function TermsAndConditions() {
 
     return (
         <PrincipalLayout>
+            <SeoMeta
+                title="Términos y condiciones"
+                description="Términos y condiciones de uso del sitio TuAutoSeminuevo.com y de la compra de autos seminuevos."
+            />
             <section className="terminos-condiciones">
                 <h1>Términos y Condiciones</h1>
                 <p><strong>Última actualización:</strong> Julio 2025</p>

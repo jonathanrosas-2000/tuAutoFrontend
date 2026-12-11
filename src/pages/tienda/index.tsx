@@ -14,6 +14,7 @@ import { carType } from "@/types/typing";
 import { useRouter } from "next/router";
 import type { GetStaticProps } from "next";
 import { getProducts } from "@/services/products";
+import { breadcrumbJsonLd, carListJsonLd, shareImageUrl } from "@/common/seo";
 
 interface TiendaProps {
   productsFromDB: carType[];
@@ -100,13 +101,40 @@ const Tienda = ({ productsFromDB }: TiendaProps) => {
     })
     .filter((year) => year !== null);
 
+  const available = productsFromDB.filter((p) => p.status !== "sold");
+  const brandList = uniqueBrands.slice(0, 4).join(", ");
+
   return (
     <PrincipalLayout>
       <SeoMeta
-        title="Compra tu auto hoy mismo"
-        description="Consigue tu auto usado o con poco uso con un angenche bajo o busca los paquetes de precio con prestamos que se ajusten a ti"
-        keywords={["Auto usado", "Auto seminuevo", "Comprar coche"]}
-        subject="Comprar coche con poco uso"
+        title="Autos seminuevos en venta en CDMX"
+        description={`${available.length} autos seminuevos disponibles en CDMX: ${brandList}. Enganche desde 20% y mensualidades hasta 48 meses. Trae a tu mecánico o agenda tu prueba de manejo.`}
+        keywords={[
+          "autos seminuevos",
+          "autos usados CDMX",
+          "comprar auto seminuevo",
+          "autos a crédito",
+          ...uniqueBrands.map((b) => `${b} seminuevo`),
+        ]}
+        subject="Compra de autos seminuevos"
+        path="/tienda"
+        shareTitle={`🚗 ${available.length} autos seminuevos listos para ti`}
+        shareDescription={`${brandList} y más. Enganche desde 20%, mensualidades hasta 48 meses y entrega en 24 horas. ¡Encuentra tu próximo auto!`}
+        image={
+          available[0]?.images[0]
+            ? {
+                url: shareImageUrl(available[0].images[0]),
+                alt: "Autos seminuevos en venta en TuAutoSeminuevo.com",
+              }
+            : undefined
+        }
+        jsonLd={[
+          carListJsonLd(productsFromDB),
+          breadcrumbJsonLd([
+            { name: "Inicio", path: "/" },
+            { name: "Tienda", path: "/tienda" },
+          ]),
+        ]}
       />
       <Chatbot
         message={`🌟 ¡Bienvenido! ¿Te interesa alguno de nuestros autos? 🚗`}

@@ -38,6 +38,8 @@ export type HighlightsType = {
 
 export interface carType {
   id: string;
+  /** URL amigable: marca-modelo-año (ej. chevrolet-aveo-ls-2019) */
+  slug?: string;
   name: string;
   brand: string;
   year: number;

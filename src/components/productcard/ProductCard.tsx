@@ -4,6 +4,7 @@ import styles from './styles.module.css';
 import TuAutoSeminiuevoLogo from '../../assets/Logo.svg'
 import { formatPrice } from '../../helpers/priceFunction';
 import config from '../../common/config'
+import { productPath } from '@/services/products'
 
 const ProductCard = ( { id, attributes }: ProductsProps ) => {
     const { name, year, images, mileage, price, mortage, lastAdded} = attributes;
@@ -12,7 +13,7 @@ const ProductCard = ( { id, attributes }: ProductsProps ) => {
     }
 
     const handleProductClick = () => {
-      window.open(`/tienda/${id}`)
+      window.open(productPath({ id, slug: attributes.slug }))
     }
     
   return (

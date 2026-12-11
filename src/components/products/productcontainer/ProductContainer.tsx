@@ -48,7 +48,7 @@ const ProductContainer = ({ product }: { product: carType }) => {
       <div className={styles.container}>
         <div className={styles.car}>
           {/* <div className={styles.imageContainer}> */}
-          <ImageCarrousel images={images} altText="Algo" />
+          <ImageCarrousel images={images} altText={`${name} ${year}`} />
           {/* {images.length > 0 ? (
               <div className={styles.carousel}>
                 <Image
@@ -76,7 +76,7 @@ const ProductContainer = ({ product }: { product: carType }) => {
           {highlights && <SummaryHighlights highlights={highlights} />}
           {extra.length > 0 && <Features features={extra} />}
           {!!description && <DescriptonSummary description={description} />}
-          <SimilarCars />
+          <SimilarCars current={product} />
           <ProductByYear name={name} />
           <ProductByCity name={name} />
         </div>

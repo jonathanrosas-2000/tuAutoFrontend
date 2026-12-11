@@ -11,10 +11,24 @@ import {
 } from "@/components";
 import "@/styles/globals.css";
 import { carType } from "@/types/typing";
-import { products as productsFromDB } from "@/data/cars";
 import { useRouter } from "next/router";
+import type { GetStaticProps } from "next";
+import { getProducts } from "@/services/products";
 
-const Tienda = () => {
+interface TiendaProps {
+  productsFromDB: carType[];
+}
+
+// Se genera en `next build` y se regenera cada 60 s (ISR).
+// Si la API falla al regenerar, Next conserva la última versión buena.
+export const getStaticProps: GetStaticProps<TiendaProps> = async () => {
+  return {
+    props: { productsFromDB: await getProducts() },
+    revalidate: 60,
+  };
+};
+
+const Tienda = ({ productsFromDB }: TiendaProps) => {
   const router = useRouter();
 
   const [searchTerm, setSearchTerm] = useState<string>("");
@@ -61,7 +75,7 @@ const Tienda = () => {
     }
 
     setFilterProducts(aux);
-  }, [searchTerm, selectedYears, selectedBrands, selectedMileage]);
+  }, [productsFromDB, searchTerm, selectedYears, selectedBrands, selectedMileage]);
 
   const yearsSet = new Set();
   const brandSet = new Set();

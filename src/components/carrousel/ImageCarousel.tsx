@@ -28,6 +28,8 @@ const ImageCarousel = ({ images, altText }: ImageCarouselProps) => {
   const settleTimer = useRef<ReturnType<typeof setTimeout>>();
   const [current, setCurrent] = useState(0);
   const [fullscreen, setFullscreen] = useState(false);
+  // Las miniaturas se cargan hasta que la foto principal ya terminó de cargar
+  const [mainLoaded, setMainLoaded] = useState(false);
 
   const total = images.length;
   const loop = total > 1;
@@ -48,15 +50,26 @@ const ImageCarousel = ({ images, altText }: ImageCarouselProps) => {
     });
   }, []);
 
+  /** Solo se descargan la foto actual y sus vecinas; el resto se carga al acercarse */
+  const isNear = useCallback(
+    (real: number) => {
+      const d = Math.abs(real - current);
+      return Math.min(d, total - d) <= 1;
+    },
+    [current, total]
+  );
+
   /** index puede ser -1 o total: se anima hacia el clon y luego se corrige */
   const goTo = useCallback(
     (index: number, smooth = true) => {
       if (total === 0) return;
       const target = loop ? Math.max(-1, Math.min(total, index)) : (index + total) % total;
-      scrollToPos(target + offset, smooth);
+      // Saltos largos (miniaturas lejanas) sin animación: evita pasar por fotos aún sin cargar
+      const far = Math.min(Math.abs(target - current), total - Math.abs(target - current)) > 1;
+      scrollToPos(target + offset, smooth && !far);
       setCurrent((target + total) % total);
     },
-    [loop, offset, scrollToPos, total]
+    [loop, offset, scrollToPos, total, current]
   );
 
   // Si quedamos sobre un clon, saltamos a la imagen real conservando el desplazamiento
@@ -173,16 +186,20 @@ const ImageCarousel = ({ images, altText }: ImageCarouselProps) => {
                 aria-label={`${real + 1} de ${total}`}
                 aria-hidden={isClone || real !== current}
               >
-                <Image
-                  src={src}
-                  alt={`${altText} - foto ${real + 1}`}
-                  fill
-                  sizes={fullscreen ? "100vw" : "(max-width: 768px) 90vw, 60vw"}
-                  priority={!isClone && real === 0}
-                  className={styles.image}
-                  onClick={() => setFullscreen(true)}
-                  draggable={false}
-                />
+                {isNear(real) && (
+                  <Image
+                    src={src}
+                    alt={`${altText} - foto ${real + 1}`}
+                    fill
+                    sizes={fullscreen ? "100vw" : "(max-width: 768px) 90vw, 60vw"}
+                    priority={!isClone && real === 0}
+                    quality={70}
+                    className={styles.image}
+                    onClick={() => setFullscreen(true)}
+                    onLoad={() => !isClone && real === 0 && setMainLoaded(true)}
+                    draggable={false}
+                  />
+                )}
               </div>
             );
           })}
@@ -245,7 +262,9 @@ const ImageCarousel = ({ images, altText }: ImageCarouselProps) => {
               aria-label={`Ver foto ${i + 1}`}
               aria-current={i === current}
             >
-              <Image src={src} alt="" fill sizes="96px" className={styles.thumbImage} />
+              {mainLoaded && (
+                <Image src={src} alt="" fill sizes="96px" quality={40} className={styles.thumbImage} />
+              )}
             </button>
           ))}
         </div>

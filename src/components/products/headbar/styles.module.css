@@ -1,8 +1,9 @@
 .container {
     width: 100%;
     min-height: 10vh;
-    background-image: url('../../../assets/PrincipalBar.png');
-    background-position: center;
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(90deg, #261f6e 0%, #211b5c 100%);
 
     .searchbar {
         width: 100%;
@@ -12,4 +13,29 @@
         align-items: center;
         justify-content: center;
     }
+}
+
+/* Formas turquesa en los bordes, apuntando al centro */
+.container::before,
+.container::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    height: 100%;
+    width: 19%;
+    max-width: 275px;
+    background-color: #00758f;
+    pointer-events: none;
+}
+.container::before {
+    left: 0;
+    clip-path: polygon(22% 0, 0 0, 0 100%, 100% 100%, 34% 52%);
+}
+.container::after {
+    right: 0;
+    clip-path: polygon(78% 0, 100% 0, 100% 100%, 0 100%, 66% 52%);
+}
+.container > * {
+    position: relative;
+    z-index: 1;
 }

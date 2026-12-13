@@ -38,6 +38,18 @@ export type HighlightsType = {
 
 export interface carType {
   id: string;
+  /** URL amigable: marca-modelo-año (ej. chevrolet-aveo-ls-2019) */
+  slug?: string;
+  /** Estado en el CMS: disponible, apartado o vendido */
+  status?: "active" | "reserved" | "sold";
+  /** Datos extra del vehículo para SEO (schema.org/Car) */
+  model?: string;
+  location?: string;
+  engine?: string;
+  fuelType?: string;
+  driveType?: string;
+  createdAt?: string;
+  updatedAt?: string;
   name: string;
   brand: string;
   year: number;

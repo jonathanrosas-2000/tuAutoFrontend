@@ -1,42 +1,42 @@
 "use client";
 import React, { useState, useEffect } from "react";
-import { products as productsFromDB } from "@/data/cars";
 import { carType } from "@/types/typing";
+import { getProducts } from "@/services/products";
 
 //Page Components
 import { ProductCard } from "@/components";
 import SummaryTitle from "../summarytitle/SummaryTitle";
-import SummaryContainer from "@/layout/SummaryContainer";
 
 import styles from "./syles.module.css";
 
-const SimilarCars = () => {
+const shuffle = <T,>(items: T[]) => [...items].sort(() => 0.5 - Math.random());
+
+const SimilarCars = ({ current }: { current?: carType }) => {
   const [selectedVehicles, setSelectedVehicles] = useState<carType[]>([]);
 
   useEffect(() => {
-    const selectRandomVehicles = () => {
-      const randomBrand =
-        productsFromDB[Math.floor(Math.random() * productsFromDB.length)].brand;
+    let cancelled = false;
 
-      const sameBrandVehicles = productsFromDB.filter(
-        (product) => product.brand === randomBrand
-      );
+    getProducts()
+      .then((all) => {
+        const others = all.filter(
+          (p) => p.id !== current?.id && p.lastAdded !== "Vendido"
+        );
+        const sameBrand = others.filter((p) => p.brand === current?.brand);
+        const picks =
+          sameBrand.length >= 3
+            ? shuffle(sameBrand).slice(0, 3)
+            : shuffle(others).slice(0, 3);
+        if (!cancelled) setSelectedVehicles(picks);
+      })
+      .catch((err) => console.error(err));
 
-      if (sameBrandVehicles.length >= 3) {
-        const randomVehicles = sameBrandVehicles
-          .sort(() => 0.5 - Math.random())
-          .slice(0, 3);
-        setSelectedVehicles(randomVehicles);
-      } else {
-        const randomVehicles = productsFromDB
-          .sort(() => 0.5 - Math.random())
-          .slice(0, 3);
-        setSelectedVehicles(randomVehicles);
-      }
+    return () => {
+      cancelled = true;
     };
+  }, [current?.id, current?.brand]);
 
-    selectRandomVehicles();
-  }, []);
+  if (selectedVehicles.length === 0) return null;
 
   return (
     <div className={styles.container}>

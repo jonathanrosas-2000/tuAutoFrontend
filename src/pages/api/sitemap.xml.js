@@ -1,6 +1,8 @@
 // pages/api/sitemap.xml.js
 import { SitemapStream, streamToPromise } from "sitemap";
 import { Readable } from "stream";
+import { getProducts, productPath } from "@/services/products";
+import { SITE } from "@/common/site";
 
 const generateSitemap = async (req, res) => {
   const sitemap = [
@@ -9,89 +11,34 @@ const generateSitemap = async (req, res) => {
     { url: "/nosotros", changefreq: "yearly", priority: 0.6 },
     { url: "/tienda", changefreq: "monthly", priority: 1.0 },
     { url: "/contacto", changefreq: "yearly", priority: 0.8 },
-    {
-      url: "/tienda/promaster-rapi-dodge-2020",
-      changefreq: "yearly",
-      priority: 0.6,
-    },
-    {
-      url: "/tienda/chevrolet-aveo-ls-2019",
-      changefreq: "yearly",
-      priority: 0.6,
-    },
-    { url: "/tienda/toyota-avanza-2019", changefreq: "yearly", priority: 0.6 },
-    {
-      url: "/tienda/nissan-versa-exclusive-2019",
-      changefreq: "yearly",
-      priority: 0.6,
-    },
-    {
-      url: "/tienda/nissan-march-active-2018",
-      changefreq: "yearly",
-      priority: 0.6,
-    },
-    {
-      url: "/tienda/chevrolet-spark-ng-2017",
-      changefreq: "yearly",
-      priority: 0.6,
-    },
-    {
-      url: "/tienda/chevrolet-sonic-lt-2016",
-      changefreq: "yearly",
-      priority: 0.6,
-    },
-    {
-      url: "/tienda/volkswagen-gol-imotion-2017",
-      changefreq: "yearly",
-      priority: 0.6,
-    },
-    {
-      url: "/tienda/volkswagen-gol-sedan-2013",
-      changefreq: "yearly",
-      priority: 0.6,
-    },
-    { url: "/tienda/renault-kwid-2022", changefreq: "yearly", priority: 0.6 },
-    {
-      url: "/tienda/volkswagen-gol-hb-2018",
-      changefreq: "yearly",
-      priority: 0.6,
-    },
-    {
-      url: "/tienda/volkswagen-vento-comfortline-2019",
-      changefreq: "yearly",
-      priority: 0.6,
-    },
-    {
-      url: "/tienda/renault-duster-zen-2019",
-      changefreq: "yearly",
-      priority: 0.6,
-    },
-    {
-      url: "/tienda/ford-figo-impulse-2017",
-      changefreq: "yearly",
-      priority: 0.6,
-    },
-    { url: "/tienda/chevrolet-cargo-beat-2021", changefreq: "yearly", priority: 0.6 },
-    { url: "/tienda/chevrolet-aveo-ls-2019", changefreq: "yearly", priority: 0.6 },
-    { url: "/tienda/chevrolet-spark-ng-2017", changefreq: "yearly", priority: 0.6 },
-    { url: "/tienda/dodge-promaster-rapid-2020", changefreq: "yearly", priority: 0.6 },
-    { url: "/tienda/ford-fiesta-se-2018", changefreq: "yearly", priority: 0.6 },
-    { url: "/tienda/renault-kwid-iconic-2022", changefreq: "yearly", priority: 0.6 },
-    { url: "/tienda/volkswagen-sedan-imotion-2017", changefreq: "yearly", priority: 0.6 },
-    { url: "/tienda/volkswagen-gol-sedan-cl-2013", changefreq: "yearly", priority: 0.6 },
-    { url: "/tienda/chevrolet-aveo-ls-2020", changefreq: "yearly", priority: 0.6 },
-     { url: "/tienda/volkswagen-vento-2019", changefreq: "yearly", priority: 0.6 },
-    { url: "/tienda/chevrolet-beat-sedan-lt-2020", changefreq: "yearly", priority: 0.6 },
-    { url: "/tienda/nissan-march-sense-2022", changefreq: "yearly", priority: 0.6 },
+    { url: "/vende-tu-auto", changefreq: "monthly", priority: 0.8 },
 
   ];
 
+  try {
+    const products = await getProducts();
+    products
+      .filter((p) => p.lastAdded !== "Vendido")
+      .forEach((p) =>
+        sitemap.push({
+          url: productPath(p),
+          changefreq: "weekly",
+          priority: 0.8,
+          lastmod: p.updatedAt,
+          img: p.images.slice(0, 5).map((url) => ({ url, title: `${p.name} ${p.year}` })),
+        })
+      );
+  } catch (err) {
+    console.error("Sitemap: no se pudieron obtener los productos", err);
+  }
+
   const sitemapStream = new SitemapStream({
-    hostname: "https://tuautoseminuevo.com",
+    hostname: SITE.url,
   });
 
   res.writeHead(200, {
     "Content-Type": "application/xml",
+    "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=86400",
   });
 
   const xmlString = await streamToPromise(

@@ -5,6 +5,7 @@ import styles from "./styles.module.css";
 import "@/styles/globals.css";
 import { FormContext, FormProvider } from "@/context/FormContext";
 import { useContext } from "react";
+import { SeoMeta } from "@/components";
 
 const benefitsArray = [
     {
@@ -22,6 +23,14 @@ function Index() {
     return (
         <FormProvider>
             <PrincipalLayout>
+                <SeoMeta
+                    title="Vende tu auto seminuevo rápido y seguro"
+                    description="¿Quieres vender tu auto? En TuAutoSeminuevo.com te lo compramos: envía tus datos, te contactamos en menos de 48 horas, evaluamos tu auto y recibes una oferta."
+                    keywords={["vender mi auto", "vender auto usado CDMX", "compramos tu auto", "cotizar mi auto"]}
+                    subject="Venta de autos usados"
+                    shareTitle="💰 ¡Compramos tu auto seminuevo!"
+                    shareDescription="Envía tus datos, te contactamos en menos de 48 horas y recibe una oferta por tu auto. Rápido, seguro y sin complicaciones."
+                />
                 <div className={styles.breadcrumbContainer}>
                     <BreadCrumb steps={[{ title: "Tienda", link: "/tienda" }, { title: "Vender mi automovil", link: "/vende-tu-auto" }]} />
                 </div>

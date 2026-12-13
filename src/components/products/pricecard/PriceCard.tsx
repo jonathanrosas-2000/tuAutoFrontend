@@ -4,6 +4,7 @@ import Slider from "rc-slider";
 import "rc-slider/assets/index.css";
 import styles from "./styles.module.css";
 import { carType } from "@/types/typing";
+import ShareButtons from "../share/ShareButtons";
 
 const PriceCard = ({ product }: { product: carType }) => {
   const { name, year, mileage, price } = product;
@@ -114,8 +115,11 @@ const PriceCard = ({ product }: { product: carType }) => {
       </div>
       <p className={styles.legend}>
         * Los precios de nuestros productos están sujetos a condiciones
-        específicas...
+        específicas, incluyendo el tipo de financiamiento y otras variables
+        relevantes. Para obtener una cotización precisa y personalizada, le
+        recomendamos que se ponga en contacto con uno de nuestros asesores.
       </p>
+      <ShareButtons product={product} />
     </div>
   );
 };

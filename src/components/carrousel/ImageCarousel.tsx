@@ -1,54 +1,253 @@
-// ImageCarousel.js
-import React, { useState } from "react";
+"use client";
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import Image from "next/image";
 import styles from "./ImageCarousel.module.css";
-import TuAutoSeminiuevoLogo from '../../assets/Logo.svg';
+import TuAutoSeminiuevoLogo from "../../assets/Logo.svg";
 
-const ImageCarousel = ({
-  images,
-  altText,
-}: {
+interface ImageCarouselProps {
   images: string[];
   altText: string;
-}) => {
-  const [currentIndex, setCurrentIndex] = useState(0);
+}
 
-  const nextImage = () => {
-    setCurrentIndex((prevIndex) => (prevIndex + 1) % images.length);
+// useLayoutEffect solo en cliente (evita el warning en SSR)
+const useIsoLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
+
+/**
+ * Carrusel nativo (sin librerías) con loop infinito:
+ * - Swipe táctil / trackpad con CSS scroll-snap
+ * - Flechas, teclado (← →), contador y miniaturas
+ * - Pantalla completa al hacer clic en la imagen (Esc para cerrar)
+ *
+ * Loop: el track es [clon del último, ...imágenes, clon del primero].
+ * Al caer en un clon se salta sin animación a la imagen real equivalente,
+ * así del último al primero (y viceversa) se avanza solo una posición.
+ */
+const ImageCarousel = ({ images, altText }: ImageCarouselProps) => {
+  const trackRef = useRef<HTMLDivElement>(null);
+  const thumbsRef = useRef<HTMLDivElement>(null);
+  const settleTimer = useRef<ReturnType<typeof setTimeout>>();
+  const [current, setCurrent] = useState(0);
+  const [fullscreen, setFullscreen] = useState(false);
+
+  const total = images.length;
+  const loop = total > 1;
+  const slides = loop ? [images[total - 1], ...images, images[0]] : images;
+  const offset = loop ? 1 : 0; // posición en el track de la imagen real 0
+
+  const toReal = useCallback(
+    (pos: number) => (loop ? (pos - 1 + total) % total : pos),
+    [loop, total]
+  );
+
+  const scrollToPos = useCallback((pos: number, smooth: boolean) => {
+    const track = trackRef.current;
+    if (!track) return;
+    track.scrollTo({
+      left: pos * track.clientWidth,
+      behavior: smooth ? "smooth" : "auto",
+    });
+  }, []);
+
+  /** index puede ser -1 o total: se anima hacia el clon y luego se corrige */
+  const goTo = useCallback(
+    (index: number, smooth = true) => {
+      if (total === 0) return;
+      const target = loop ? Math.max(-1, Math.min(total, index)) : (index + total) % total;
+      scrollToPos(target + offset, smooth);
+      setCurrent((target + total) % total);
+    },
+    [loop, offset, scrollToPos, total]
+  );
+
+  // Si quedamos sobre un clon, saltamos a la imagen real conservando el desplazamiento
+  const fixLoopPosition = useCallback(() => {
+    const track = trackRef.current;
+    if (!track || !loop) return;
+    const width = track.clientWidth;
+    const pos = Math.round(track.scrollLeft / width);
+    if (pos === 0) {
+      track.scrollTo({ left: track.scrollLeft + total * width, behavior: "auto" });
+    } else if (pos === total + 1) {
+      track.scrollTo({ left: track.scrollLeft - total * width, behavior: "auto" });
+    }
+  }, [loop, total]);
+
+  const handleScroll = () => {
+    const track = trackRef.current;
+    if (!track) return;
+    const pos = Math.round(track.scrollLeft / track.clientWidth);
+    const real = toReal(pos);
+    if (real !== current) setCurrent(real);
+
+    // Cuando el scroll termina (swipe, flecha o miniatura) corrige si está en un clon
+    clearTimeout(settleTimer.current);
+    settleTimer.current = setTimeout(fixLoopPosition, 120);
   };
 
-  const prevImage = () => {
-    setCurrentIndex((prevIndex) =>
-      prevIndex === 0 ? images.length - 1 : prevIndex - 1
+  useEffect(() => () => clearTimeout(settleTimer.current), []);
+
+  // Posición inicial: primera imagen real (no el clon)
+  useIsoLayoutEffect(() => {
+    setCurrent(0);
+    scrollToPos(offset, false);
+  }, [images, offset, scrollToPos]);
+
+  // Mantiene visible la miniatura activa
+  useEffect(() => {
+    const thumb = thumbsRef.current?.children[current] as HTMLElement | undefined;
+    thumb?.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
+  }, [current]);
+
+  // Al entrar/salir de pantalla completa el ancho cambia: re-alinea la imagen actual
+  useEffect(() => {
+    scrollToPos(current + offset, false);
+    document.body.style.overflow = fullscreen ? "hidden" : "";
+    return () => {
+      document.body.style.overflow = "";
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fullscreen]);
+
+  // Re-alinea al cambiar el tamaño de la ventana
+  useEffect(() => {
+    const onResize = () => scrollToPos(current + offset, false);
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, [current, offset, scrollToPos]);
+
+  // Teclado global solo en pantalla completa
+  useEffect(() => {
+    if (!fullscreen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setFullscreen(false);
+      if (e.key === "ArrowRight") goTo(current + 1);
+      if (e.key === "ArrowLeft") goTo(current - 1);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [fullscreen, current, goTo]);
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (fullscreen) return; // lo maneja el listener global
+    if (e.key === "ArrowRight") {
+      e.preventDefault();
+      goTo(current + 1);
+    }
+    if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      goTo(current - 1);
+    }
+  };
+
+  if (total === 0) {
+    return (
+      <div className={styles.empty}>
+        <Image src={TuAutoSeminiuevoLogo} alt="TuAutoSeminuevo logo" width={400} height={100} />
+      </div>
     );
-  };
+  }
 
   return (
-    <div className={styles.imageContainer}>
-      {images.length > 1 ? (
-        <>
-          <Image
-            key={images[currentIndex]}
-            src={images[currentIndex]}
-            alt={altText}
-            width={1200}
-            height={1200}
-            className={styles.image}
-          />
-          {images.length > 1 && (
-            <div className={styles.btns}>
-              <button className={styles.prevButton} onClick={prevImage}>
-                &lt;
-              </button>
-              <button className={styles.nextButton} onClick={nextImage}>
-                &gt;
-              </button>
-            </div>
-          )}
-        </>
-      ) : (
-        <div className='flex justify-start items-start w-[400px] h-[300px]'>
-          <Image src={TuAutoSeminiuevoLogo} alt='TuAutoSeminuevo logo' width={600} height={150} objectPosition={'center'} />
+    <div
+      className={`${styles.carousel} ${fullscreen ? styles.fullscreen : ""}`}
+      role="region"
+      aria-roledescription="carrusel"
+      aria-label={`Fotos de ${altText}`}
+    >
+      <div className={styles.viewport}>
+        <div
+          ref={trackRef}
+          className={styles.track}
+          onScroll={handleScroll}
+          onKeyDown={handleKeyDown}
+          tabIndex={0}
+        >
+          {slides.map((src, pos) => {
+            const isClone = loop && (pos === 0 || pos === slides.length - 1);
+            const real = toReal(pos);
+            return (
+              <div
+                key={isClone ? `clone-${pos}` : src}
+                className={styles.slide}
+                aria-roledescription="diapositiva"
+                aria-label={`${real + 1} de ${total}`}
+                aria-hidden={isClone || real !== current}
+              >
+                <Image
+                  src={src}
+                  alt={`${altText} - foto ${real + 1}`}
+                  fill
+                  sizes={fullscreen ? "100vw" : "(max-width: 768px) 90vw, 60vw"}
+                  priority={!isClone && real === 0}
+                  className={styles.image}
+                  onClick={() => setFullscreen(true)}
+                  draggable={false}
+                />
+              </div>
+            );
+          })}
+        </div>
+
+        {loop && (
+          <>
+            <button
+              type="button"
+              className={`${styles.arrow} ${styles.prev}`}
+              onClick={() => goTo(current - 1)}
+              aria-label="Foto anterior"
+            >
+              ‹
+            </button>
+            <button
+              type="button"
+              className={`${styles.arrow} ${styles.next}`}
+              onClick={() => goTo(current + 1)}
+              aria-label="Foto siguiente"
+            >
+              ›
+            </button>
+          </>
+        )}
+
+        <span className={styles.counter} aria-live="polite">
+          {current + 1} / {total}
+        </span>
+
+        {fullscreen ? (
+          <button
+            type="button"
+            className={styles.close}
+            onClick={() => setFullscreen(false)}
+            aria-label="Cerrar pantalla completa"
+          >
+            ✕
+          </button>
+        ) : (
+          <button
+            type="button"
+            className={styles.expand}
+            onClick={() => setFullscreen(true)}
+            aria-label="Ver en pantalla completa"
+          >
+            ⛶
+          </button>
+        )}
+      </div>
+
+      {loop && (
+        <div ref={thumbsRef} className={styles.thumbs}>
+          {images.map((src, i) => (
+            <button
+              type="button"
+              key={src}
+              className={`${styles.thumb} ${i === current ? styles.thumbActive : ""}`}
+              onClick={() => goTo(i)}
+              aria-label={`Ver foto ${i + 1}`}
+              aria-current={i === current}
+            >
+              <Image src={src} alt="" fill sizes="96px" className={styles.thumbImage} />
+            </button>
+          ))}
         </div>
       )}
     </div>

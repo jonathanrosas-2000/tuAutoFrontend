@@ -11,10 +11,25 @@ import {
 } from "@/components";
 import "@/styles/globals.css";
 import { carType } from "@/types/typing";
-import { products as productsFromDB } from "@/data/cars";
 import { useRouter } from "next/router";
+import type { GetStaticProps } from "next";
+import { getProducts } from "@/services/products";
+import { breadcrumbJsonLd, carListJsonLd, shareImageUrl } from "@/common/seo";
 
-const Tienda = () => {
+interface TiendaProps {
+  productsFromDB: carType[];
+}
+
+// Se genera en `next build` y se regenera cada 60 s (ISR).
+// Si la API falla al regenerar, Next conserva la última versión buena.
+export const getStaticProps: GetStaticProps<TiendaProps> = async () => {
+  return {
+    props: { productsFromDB: await getProducts() },
+    revalidate: 60,
+  };
+};
+
+const Tienda = ({ productsFromDB }: TiendaProps) => {
   const router = useRouter();
 
   const [searchTerm, setSearchTerm] = useState<string>("");
@@ -61,7 +76,7 @@ const Tienda = () => {
     }
 
     setFilterProducts(aux);
-  }, [searchTerm, selectedYears, selectedBrands, selectedMileage]);
+  }, [productsFromDB, searchTerm, selectedYears, selectedBrands, selectedMileage]);
 
   const yearsSet = new Set();
   const brandSet = new Set();
@@ -86,13 +101,40 @@ const Tienda = () => {
     })
     .filter((year) => year !== null);
 
+  const available = productsFromDB.filter((p) => p.status !== "sold");
+  const brandList = uniqueBrands.slice(0, 4).join(", ");
+
   return (
     <PrincipalLayout>
       <SeoMeta
-        title="Compra tu auto hoy mismo"
-        description="Consigue tu auto usado o con poco uso con un angenche bajo o busca los paquetes de precio con prestamos que se ajusten a ti"
-        keywords={["Auto usado", "Auto seminuevo", "Comprar coche"]}
-        subject="Comprar coche con poco uso"
+        title="Autos seminuevos en venta en CDMX"
+        description={`${available.length} autos seminuevos disponibles en CDMX: ${brandList}. Enganche desde 20% y mensualidades hasta 48 meses. Trae a tu mecánico o agenda tu prueba de manejo.`}
+        keywords={[
+          "autos seminuevos",
+          "autos usados CDMX",
+          "comprar auto seminuevo",
+          "autos a crédito",
+          ...uniqueBrands.map((b) => `${b} seminuevo`),
+        ]}
+        subject="Compra de autos seminuevos"
+        path="/tienda"
+        shareTitle={`🚗 ${available.length} autos seminuevos listos para ti`}
+        shareDescription={`${brandList} y más. Enganche desde 20%, mensualidades hasta 48 meses y entrega en 24 horas. ¡Encuentra tu próximo auto!`}
+        image={
+          available[0]?.images[0]
+            ? {
+                url: shareImageUrl(available[0].images[0]),
+                alt: "Autos seminuevos en venta en TuAutoSeminuevo.com",
+              }
+            : undefined
+        }
+        jsonLd={[
+          carListJsonLd(productsFromDB),
+          breadcrumbJsonLd([
+            { name: "Inicio", path: "/" },
+            { name: "Tienda", path: "/tienda" },
+          ]),
+        ]}
       />
       <Chatbot
         message={`🌟 ¡Bienvenido! ¿Te interesa alguno de nuestros autos? 🚗`}
